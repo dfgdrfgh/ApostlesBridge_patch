@@ -31,6 +31,34 @@ jobs:
       - name: Execute Gradle build
         run: ./gradlew build
 
+      - name: Verify each release JAR has valid Fabric metadata and client entrypoint
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+
+          jars = sorted(Path("build/release").glob("*.jar"))
+          assert jars, "Gradle produced no installable release JARs"
+          versions = set()
+          for jar in jars:
+              with ZipFile(jar) as archive:
+                  invalid = archive.testzip()
+                  assert invalid is None, f"Corrupt JAR: {jar} ({invalid})"
+                  assert "fabric.mod.json" in archive.namelist(), f"Missing Fabric metadata in {jar}"
+                  meta = json.loads(archive.read("fabric.mod.json"))
+                  assert meta["id"] == "apostlesbridgenext", (jar, meta["id"])
+                  assert meta["environment"] == "client", (jar, meta["environment"])
+                  version = meta["depends"]["minecraft"]
+                  assert str(version).startswith(("26.1", "26.2")), (jar, version)
+                  assert version not in versions, f"Duplicate Minecraft target {version}"
+                  versions.add(version)
+                  for cls in meta["entrypoints"]["client"]:
+                      assert cls.replace(".", "/") + ".class" in archive.namelist(), (jar, cls)
+                  print(f"Validated {jar}: Minecraft {version}, mod version {meta['version']}")
+          print(f"Validated {len(jars)} genuine Fabric release JAR(s)")
+          PY
+
       - name: Upload built mod JAR
         uses: actions/upload-artifact@v4.3.0
         with:
