@@ -3,6 +3,12 @@ on:
   - push
   - pull_request
 
+# Cancel outdated CI builds on a branch or pull request. Keep manually
+# dispatched runs and tagged releases from being canceled automatically.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
+
 jobs:
   gradle:
     runs-on: ubuntu-latest
