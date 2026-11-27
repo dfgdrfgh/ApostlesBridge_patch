@@ -50,12 +50,13 @@ jobs:
                   assert meta["id"] == "apostlesbridgenext", (jar, meta["id"])
                   assert meta["environment"] == "client", (jar, meta["environment"])
                   version = meta["depends"]["minecraft"]
-                  assert str(version).startswith(("26.1", "26.2")), (jar, version)
+                  assert version in {"~26.1", "~26.2"}, (jar, version)
                   assert version not in versions, f"Duplicate Minecraft target {version}"
                   versions.add(version)
                   for cls in meta["entrypoints"]["client"]:
                       assert cls.replace(".", "/") + ".class" in archive.namelist(), (jar, cls)
                   print(f"Validated {jar}: Minecraft {version}, mod version {meta['version']}")
+          assert versions == {"~26.1", "~26.2"}, f"Missing expected Minecraft target: {versions}"
           print(f"Validated {len(jars)} genuine Fabric release JAR(s)")
           PY
 
